@@ -1,0 +1,39 @@
+name: Texel WASM build 1.4.26
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract test kit
+        run: unzip -q texel_wasm_build_input.zip -d texel-kit
+      - name: Fetch Texel 1.08 WASM source
+        run: |
+          git clone --depth 1 --branch wasm https://github.com/enricosammy/texel-wasm.git texel-src
+          git -C texel-src rev-parse HEAD
+          test -f texel-src/COPYING
+          test -f texel-src/build-wasm.sh
+      - name: Install Emscripten 4.0.23
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git emsdk
+          ./emsdk/emsdk install 4.0.23
+          ./emsdk/emsdk activate 4.0.23
+      - name: Compile and package
+        run: |
+          export EMSDK="$PWD/emsdk"
+          bash texel-kit/build.sh
+      - name: UCI and legal move checks
+        run: |
+          set -o pipefail
+          timeout 120s node texel-kit/smoke.cjs "$PWD/dist" | tee dist/test-results.txt
+          (cd dist && sha256sum texel.js texel.wasm texel-worker.js texel-cases.js texel-test.html COPYING texel-corresponding-source.tar.gz build-info.txt test-results.txt > SHA256SUMS)
+      - name: Upload verified test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Texel-WASM-1.4.26
+          path: dist/
+          if-no-files-found: error
