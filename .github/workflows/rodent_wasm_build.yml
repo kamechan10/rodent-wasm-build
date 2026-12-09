@@ -1,0 +1,23 @@
+name: Rodent IV WASM build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract build kit
+        run: |
+          unzip -q rodent_wasm_build_input.zip -d rodent-build
+      - name: Compile and verify Rodent IV
+        run: |
+          docker run --rm -v "$PWD/rodent-build:/src" -w /src emscripten/emsdk:3.1.74 bash build.sh
+      - name: Upload verified WASM files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rodent-IV-WASM-1.4.25.1
+          path: rodent-build/dist/
+          if-no-files-found: error
