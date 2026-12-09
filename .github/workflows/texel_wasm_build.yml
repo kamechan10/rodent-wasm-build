@@ -23,8 +23,13 @@ jobs:
           ./emsdk/emsdk install 4.0.23
           ./emsdk/emsdk activate 4.0.23
       - name: Compile and package
+        shell: bash
         run: |
-          export EMSDK="$PWD/emsdk"
+          export EMSDK="$GITHUB_WORKSPACE/emsdk"
+          source "$EMSDK/emsdk_env.sh"
+          export PATH="$EMSDK/upstream/emscripten:$PATH"
+          command -v emcc
+          emcc --version
           bash texel-kit/build.sh
       - name: UCI and legal move checks
         run: |
